@@ -1,8 +1,8 @@
-//! Compression metrics for a Ranax-encoded message.
+//! Compression metrics for a Ramax-encoded message.
 
-/// What Ranax did to a message.
+/// What Ramax did to a message.
 #[derive(Debug, Clone)]
-pub struct RanaxMetrics {
+pub struct RamaxMetrics {
     pub original_bytes:       usize,
     pub encoded_bytes:        usize,
     /// Bits of prior knowledge activated in the receiver.
@@ -12,7 +12,7 @@ pub struct RanaxMetrics {
     pub anchors_fired:        usize,
 }
 
-impl RanaxMetrics {
+impl RamaxMetrics {
     /// Byte compression ratio: original / encoded.
     /// 1.0 = no compression. 3.0 = 3× smaller.
     pub fn compression_ratio(&self) -> f64 {
@@ -28,7 +28,7 @@ impl RanaxMetrics {
     }
 }
 
-impl std::fmt::Display for RanaxMetrics {
+impl std::fmt::Display for RamaxMetrics {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f,
             "{}B → {}B  ratio={:.2}×  prior={:.0}bits  density={:.2}bits/B  anchors={}",

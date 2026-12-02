@@ -1,4 +1,4 @@
-//! # Ranax Encoding
+//! # Ramax Encoding
 //!
 //! Compress toward the receiver's prior knowledge.
 //!
@@ -12,7 +12,7 @@
 //! H(M|K) = H(M) - I(M; K)
 //! ```
 //!
-//! Ranax approximates this by replacing the intersection `M ∩ K` with compact
+//! Ramax approximates this by replacing the intersection `M ∩ K` with compact
 //! pointers — identifiers the receiver can expand from their own priors.
 //!
 //! For an LLM receiver with weights encoding billions of tokens of text,
@@ -22,7 +22,7 @@
 //! ## Name
 //!
 //! Named after Srinivasa Ramanujan. His theorems existed in the mathematical
-//! universe before he wrote them — he only needed to point. Ranax does the same:
+//! universe before he wrote them — he only needed to point. Ramax does the same:
 //! the full context already exists in the receiver's weights. You only point.
 
 pub mod anchor;
@@ -33,5 +33,5 @@ pub mod metrics;
 pub mod security;
 
 pub use anchor::Anchor;
-pub use encoder::{RanaxEncoder, RanaxEncoded};
-pub use metrics::RanaxMetrics;
+pub use encoder::{RamaxEncoder, RamaxEncoded};
+pub use metrics::RamaxMetrics;

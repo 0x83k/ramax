@@ -1,22 +1,22 @@
-//! The Ranax encoder: applies anchors to compress a message.
+//! The Ramax encoder: applies anchors to compress a message.
 
-use crate::{Anchor, RanaxMetrics};
+use crate::{Anchor, RamaxMetrics};
 
-/// A message encoded with Ranax.
+/// A message encoded with Ramax.
 #[derive(Debug, Clone)]
-pub struct RanaxEncoded {
+pub struct RamaxEncoded {
     pub text:    String,
-    pub metrics: RanaxMetrics,
+    pub metrics: RamaxMetrics,
 }
 
 /// Encodes messages by replacing verbose patterns with compact anchor references.
 ///
 /// Anchors are applied longest-pattern-first to avoid partial matches.
-pub struct RanaxEncoder {
+pub struct RamaxEncoder {
     anchors: Vec<Anchor>,
 }
 
-impl RanaxEncoder {
+impl RamaxEncoder {
     pub fn new() -> Self {
         Self { anchors: Vec::new() }
     }
@@ -35,7 +35,7 @@ impl RanaxEncoder {
     ///
     /// Applies each anchor's patterns (longest first) as literal substitutions.
     /// A pattern that appears multiple times in the text fires once per occurrence.
-    pub fn encode(&self, text: &str) -> RanaxEncoded {
+    pub fn encode(&self, text: &str) -> RamaxEncoded {
         let original_bytes = text.len();
         let mut result = text.to_string();
         let mut prior_bits    = 0.0f64;
@@ -59,9 +59,9 @@ impl RanaxEncoder {
         }
 
         let encoded_bytes = result.len();
-        RanaxEncoded {
+        RamaxEncoded {
             text: result,
-            metrics: RanaxMetrics {
+            metrics: RamaxMetrics {
                 original_bytes,
                 encoded_bytes,
                 prior_bits_activated: prior_bits,
@@ -71,12 +71,12 @@ impl RanaxEncoder {
     }
 
     /// Estimate compression without applying it.
-    pub fn estimate(&self, text: &str) -> RanaxMetrics {
+    pub fn estimate(&self, text: &str) -> RamaxMetrics {
         self.encode(text).metrics
     }
 }
 
-impl Default for RanaxEncoder {
+impl Default for RamaxEncoder {
     fn default() -> Self { Self::new() }
 }
 
@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn basic_substitution() {
-        let encoder = RanaxEncoder::new().with_anchor(Anchor::new(
+        let encoder = RamaxEncoder::new().with_anchor(Anchor::new(
             ["container escape via runc working directory vulnerability"],
             "CVE-2024-21626",
             800.0,
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn compression_ratio() {
-        let encoder = RanaxEncoder::new().with_anchor(Anchor::new(
+        let encoder = RamaxEncoder::new().with_anchor(Anchor::new(
             ["Escape from container to host filesystem by exploiting runc file descriptor leak"],
             "CVE-2024-21626",
             1200.0,
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn metrics_display() {
-        let m = RanaxMetrics {
+        let m = RamaxMetrics {
             original_bytes:       480,
             encoded_bytes:        80,
             prior_bits_activated: 3200.0,

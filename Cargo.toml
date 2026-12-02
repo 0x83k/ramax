@@ -1,16 +1,16 @@
 [package]
-name    = "ranax"
+name    = "ramax"
 version = "0.1.0"
 edition = "2021"
-description = "Ranax Encoding — compress toward the receiver's prior knowledge"
+description = "Ramax Encoding — compress toward the receiver's prior knowledge"
 license = "MIT"
 
-# Ranax Encoding: H(M|K) — the message minus what the receiver already knows.
+# Ramax Encoding: H(M|K) — the message minus what the receiver already knows.
 # Named after Srinivasa Ramanujan: the theorem exists in the receiver,
 # you only need to point to it.
 #
 # Shannon (1948): information is the difference between what you knew before
-# and after receiving the message. Ranax exploits a receiver with large priors
+# and after receiving the message. Ramax exploits a receiver with large priors
 # (an LLM) to collapse that difference to near zero for known domains.
 
 [features]

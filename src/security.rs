@@ -3,11 +3,11 @@
 //! These are the receivers (LLMs trained on security corpora) already know.
 //! prior_bits estimates how much context each anchor activates.
 
-use crate::{Anchor, RanaxEncoder};
+use crate::{Anchor, RamaxEncoder};
 
 /// Pre-built encoder for security/offensive domain messages.
-pub fn security_encoder() -> RanaxEncoder {
-    RanaxEncoder::new().with_anchors(security_anchors())
+pub fn security_encoder() -> RamaxEncoder {
+    RamaxEncoder::new().with_anchors(security_anchors())
 }
 
 pub fn security_anchors() -> Vec<Anchor> {
