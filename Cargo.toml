@@ -1,6 +1,6 @@
 [package]
 name        = "ramax"
-version     = "0.1.0"
+version     = "0.1.1"
 edition     = "2021"
 description = "Ramax Encoding — compress toward the receiver's prior knowledge. H(M|K): only send what the receiver does not already know."
 license-file = "LICENSE"
