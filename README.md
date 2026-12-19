@@ -74,6 +74,73 @@ pub struct Anchor {
 The encoder applies anchors longest-match-first. `RamaxMetrics` reports  
 compression ratio, prior bits activated, and information density per byte.
 
+## Measured priors
+
+`prior_bits` can be measured instead of guessed. With the `measure` feature,
+a language model plays the receiver and its log-probabilities give the bits:
+
+```text
+bits(P)      cost of the verbose pattern, after a placebo pointer
+bits(P | R)  cost of the pattern after the real pointer
+I(P; R)      = bits(P) - bits(P | R)   → the anchor's measured prior_bits
+```
+
+The placebo pointer (`XQ-7741`) sits in the same framing as the real one, so
+the framing itself is not counted as knowledge. A whole message is judged by
+`bits(M)`, `bits(E)` and `bits(M | E)`: compression only counts if the receiver
+can expand what was sent.
+
+```rust
+use ramax::{PriorConfig, security::security_encoder};
+use ramax::openai::CompletionsPrior;
+
+let prior = CompletionsPrior::new("http://127.0.0.1:8000", "qwen");
+let mut enc = security_encoder();
+let report = enc.calibrate(&prior, &PriorConfig::default())?;  // replaces prior_bits
+```
+
+`CompletionsPrior` talks to any `/v1/completions` endpoint that returns prompt
+log-probabilities with `echo`. `scripts/score_server.py` serves one from a GGUF
+file. The llama-cpp-python server is not usable for this: its `echo`
+log-probabilities (0.3.2) are wrong.
+
+### First results
+
+Measured on Qwen2.5 Instruct, CPU, default framing (`"{ref} means: "`),
+2026-12-19. Single runs, one framing, one test message: indicative, not a benchmark.
+
+Positive controls (`examples/controls.rs`), share of a plain description's bits
+that the pointer saves:
+
+| pointer | 0.5B | 1.5B | 7B |
+|---|---|---|---|
+| HTTP 404 | 62% | 60% | 66% |
+| TCP port 22 | 32% | 44% | 49% |
+| E=mc² | 39% | 40% | 50% |
+| CVE-2014-0160 (Heartbleed) | 30% | 33% | 35% |
+| CVE-2021-44228 (Log4Shell) | 15% | 20% | 39% |
+
+Security anchors (`examples/calibrate.rs`), total over 11 anchors:
+
+| | hand-set | 0.5B | 1.5B | 7B |
+|---|---|---|---|---|
+| prior_bits | 6300 | 141 | 203 | 269 |
+| test message fidelity, `1 - bits(M\|E)/bits(M)` | – | 24% | 33% | 24% |
+
+What this shows:
+
+- **The prior belongs to the receiver.** The same pointers carry more bits to a
+  bigger model: 141 → 203 → 269.
+- **The hand-set values were 23–45× too high.** By this definition an anchor
+  cannot recover more bits than its pattern costs (about 30–300 here). The old
+  numbers described all the knowledge behind a pointer, not what the pointer
+  saves in this message.
+- **Some anchors do not pay.** ATT&CK IDs (T1611, T1548) recover 2–11% even on
+  7B; CVE IDs and `seccomp=off` recover 20–51%. An anchor the receiver does not
+  know is noise, not a pointer.
+- **Fidelity is low.** The receiver reconstructs a quarter to a third of the
+  test message from its encoding.
+
 ## Domain features
 
 | feature | anchors included |

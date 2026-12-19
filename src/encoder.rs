@@ -31,6 +31,16 @@ impl RamaxEncoder {
         self
     }
 
+    /// The anchors, in insertion order.
+    pub fn anchors(&self) -> &[Anchor] {
+        &self.anchors
+    }
+
+    /// The anchors, mutable (e.g. to recalibrate `prior_bits`).
+    pub fn anchors_mut(&mut self) -> &mut [Anchor] {
+        &mut self.anchors
+    }
+
     /// Encode `text` by replacing known patterns with compact references.
     ///
     /// Applies each anchor's patterns (longest first) as literal substitutions.

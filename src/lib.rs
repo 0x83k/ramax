@@ -28,6 +28,10 @@
 pub mod anchor;
 pub mod encoder;
 pub mod metrics;
+pub mod prior;
+
+#[cfg(feature = "measure")]
+pub mod openai;
 
 #[cfg(feature = "security")]
 pub mod security;
@@ -35,3 +39,4 @@ pub mod security;
 pub use anchor::Anchor;
 pub use encoder::{RamaxEncoder, RamaxEncoded};
 pub use metrics::RamaxMetrics;
+pub use prior::{PriorConfig, PriorModel};
