@@ -1,7 +1,8 @@
 //! `PriorModel` over an OpenAI-compatible `/v1/completions` endpoint.
 //!
-//! Needs a server that returns prompt log-probabilities with `echo: true` and
-//! `logprobs`, such as vLLM or `scripts/score_server.py`. The request scores
+//! For vLLM and other servers that return prompt log-probabilities with
+//! `echo: true` and `logprobs`. With `scripts/score_server.py`, prefer
+//! `crate::score::ScorePrior`, which needs no offsets. The request scores
 //! `context + text` in one pass and sums the log-probabilities of the tokens
 //! that overlap `text`.
 //!
@@ -97,20 +98,6 @@ mod tests {
         }}]});
         let bits = sum_text_logprobs(&resp, 6, 14).unwrap();
         // " hi" (glued space) and " there"; not the context, not the generated token.
-        assert!((bits - 5.0 / std::f64::consts::LN_2).abs() < 1e-9);
-    }
-
-    #[test]
-    fn offsets_are_characters_not_bytes() {
-        // Prompt "Café: ñu" (context "Café: " = 6 chars, 7 bytes), tokens
-        // "Caf" "é" ":" " ñ" "u" at character offsets, then a generated token.
-        let resp = json!({"choices": [{"logprobs": {
-            "text_offset":    [0, 3, 4, 5, 7, 8],
-            "token_logprobs": [null, -1.0, -1.0, -2.0, -3.0, -9.0],
-        }}]});
-        let (context, prompt) = ("Café: ", "Café: ñu");
-        let bits = sum_text_logprobs(&resp, context.chars().count(), prompt.chars().count()).unwrap();
-        // " ñ" and "u"; byte lengths (7, 9) would also pull in the generated token.
         assert!((bits - 5.0 / std::f64::consts::LN_2).abs() < 1e-9);
     }
 

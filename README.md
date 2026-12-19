@@ -92,17 +92,24 @@ can expand what was sent.
 
 ```rust
 use ramax::{PriorConfig, security::security_encoder};
-use ramax::openai::CompletionsPrior;
+use ramax::score::ScorePrior;
 
-let prior = CompletionsPrior::new("http://127.0.0.1:8000", "qwen");
+let prior = ScorePrior::new("http://127.0.0.1:8000");
 let mut enc = security_encoder();
 let report = enc.calibrate(&prior, &PriorConfig::default())?;  // replaces prior_bits
 ```
 
-`CompletionsPrior` talks to any `/v1/completions` endpoint that returns prompt
-log-probabilities with `echo`. `scripts/score_server.py` serves one from a GGUF
-file. The llama-cpp-python server is not usable for this: its `echo`
-log-probabilities (0.3.2) are wrong.
+Two backends:
+
+- `ScorePrior` posts `{"context", "text"}` to `/v1/score` and gets the bits back.
+  `scripts/score_server.py` serves it from a GGUF file and splits context from
+  text on token ids, so no offset convention is involved.
+- `CompletionsPrior` reads prompt log-probabilities from any `/v1/completions`
+  endpoint with `echo`, such as vLLM. It locates the text by `text_offset`, in
+  characters, as the OpenAI API counts them.
+
+Both give the same numbers on the same model. The llama-cpp-python server is
+not usable for either: its `echo` log-probabilities (0.3.2) are wrong.
 
 ### First results
 

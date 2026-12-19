@@ -9,6 +9,8 @@
 //! Set `RAMAX_VERBOSE=1` to print every pattern.
 
 use ramax::openai::CompletionsPrior;
+use ramax::score::ScorePrior;
+use ramax::PriorModel;
 use ramax::prior::measure_message;
 use ramax::security::security_encoder;
 use ramax::PriorConfig;
@@ -17,7 +19,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let url     = std::env::var("RAMAX_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".into());
     let model   = std::env::var("RAMAX_MODEL").unwrap_or_else(|_| "default".into());
     let verbose = std::env::var("RAMAX_VERBOSE").is_ok();
-    let prior   = CompletionsPrior::new(url, model.clone());
+    // RAMAX_BACKEND=completions for vLLM; default: /v1/score of score_server.py.
+    let prior: Box<dyn PriorModel> = match std::env::var("RAMAX_BACKEND").as_deref() {
+        Ok("completions") => Box::new(CompletionsPrior::new(url, model.clone())),
+        _                 => Box::new(ScorePrior::new(url)),
+    };
+    let prior = prior.as_ref();
     let cfg     = PriorConfig::default();
 
     let message = "Escape de contenedor explotando que runc hereda fds abiertos del host \

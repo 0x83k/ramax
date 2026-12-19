@@ -33,6 +33,9 @@ pub mod prior;
 #[cfg(feature = "measure")]
 pub mod openai;
 
+#[cfg(feature = "measure")]
+pub mod score;
+
 #[cfg(feature = "security")]
 pub mod security;
 

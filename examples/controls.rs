@@ -7,13 +7,20 @@
 //! ```
 
 use ramax::openai::CompletionsPrior;
+use ramax::score::ScorePrior;
+use ramax::PriorModel;
 use ramax::prior::measure_anchor;
 use ramax::{Anchor, PriorConfig};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let url   = std::env::var("RAMAX_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".into());
     let model = std::env::var("RAMAX_MODEL").unwrap_or_else(|_| "default".into());
-    let prior = CompletionsPrior::new(url, model.clone());
+    // RAMAX_BACKEND=completions for vLLM; default: /v1/score of score_server.py.
+    let prior: Box<dyn PriorModel> = match std::env::var("RAMAX_BACKEND").as_deref() {
+        Ok("completions") => Box::new(CompletionsPrior::new(url, model.clone())),
+        _                 => Box::new(ScorePrior::new(url)),
+    };
+    let prior = prior.as_ref();
 
     let anchors = [
         Anchor::new(["a buffer over-read in the OpenSSL heartbeat extension that leaks server memory"],
