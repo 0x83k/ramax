@@ -29,10 +29,14 @@ def score(llm: Llama, prompt: str) -> dict:
     llm.eval(tokens)
     scores = np.asarray(llm.scores[: len(tokens)], dtype=np.float64)
 
+    # Offsets in characters, as in the OpenAI completions API and vLLM. A token
+    # can end inside a multi-byte character, so count the whole characters
+    # before each token's first byte instead of decoding tokens one by one.
     pieces = [llm.detokenize([t]) for t in tokens]
+    prompt_bytes = b"".join(pieces)
     offsets, pos = [], 0
     for piece in pieces:
-        offsets.append(pos)
+        offsets.append(len(prompt_bytes[:pos].decode("utf-8", errors="ignore")))
         pos += len(piece)
 
     logprobs = [None]

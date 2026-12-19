@@ -1,9 +1,12 @@
 //! `PriorModel` over an OpenAI-compatible `/v1/completions` endpoint.
 //!
 //! Needs a server that returns prompt log-probabilities with `echo: true` and
-//! `logprobs`, such as vLLM or the llama-cpp-python server. The request scores
+//! `logprobs`, such as vLLM or `scripts/score_server.py`. The request scores
 //! `context + text` in one pass and sums the log-probabilities of the tokens
-//! that start inside `text`.
+//! that overlap `text`.
+//!
+//! `text_offset` is counted in characters (Unicode scalar values), as in the
+//! OpenAI completions API and vLLM, not in bytes: "Text: é" ends at 7, not 8.
 
 use crate::prior::{PriorError, PriorModel};
 use serde_json::{json, Value};
@@ -46,15 +49,15 @@ impl PriorModel for CompletionsPrior {
             .map_err(|e| PriorError(e.to_string()))?
             .into_json()
             .map_err(|e| PriorError(e.to_string()))?;
-        sum_text_logprobs(&resp, context.len(), prompt.len())
+        sum_text_logprobs(&resp, context.chars().count(), prompt.chars().count())
     }
 }
 
-/// Sum, in bits, the log-probabilities of the tokens that overlap `[start, end)`:
-/// the scored text, without the context or the generated token.
+/// Sum, in bits, the log-probabilities of the tokens that overlap `[start, end)`,
+/// in characters: the scored text, without the context or the generated token.
 ///
 /// Tokenizers usually glue a space to the following word, so the first token of
-/// the text often starts one byte before it, on the context's trailing space.
+/// the text often starts one character before it, on the context's trailing space.
 /// Overlap, not start offset, decides what belongs to the text.
 pub(crate) fn sum_text_logprobs(resp: &Value, start: usize, end: usize) -> Result<f64, PriorError> {
     let lp = &resp["choices"][0]["logprobs"];
@@ -94,6 +97,20 @@ mod tests {
         }}]});
         let bits = sum_text_logprobs(&resp, 6, 14).unwrap();
         // " hi" (glued space) and " there"; not the context, not the generated token.
+        assert!((bits - 5.0 / std::f64::consts::LN_2).abs() < 1e-9);
+    }
+
+    #[test]
+    fn offsets_are_characters_not_bytes() {
+        // Prompt "Café: ñu" (context "Café: " = 6 chars, 7 bytes), tokens
+        // "Caf" "é" ":" " ñ" "u" at character offsets, then a generated token.
+        let resp = json!({"choices": [{"logprobs": {
+            "text_offset":    [0, 3, 4, 5, 7, 8],
+            "token_logprobs": [null, -1.0, -1.0, -2.0, -3.0, -9.0],
+        }}]});
+        let (context, prompt) = ("Café: ", "Café: ñu");
+        let bits = sum_text_logprobs(&resp, context.chars().count(), prompt.chars().count()).unwrap();
+        // " ñ" and "u"; byte lengths (7, 9) would also pull in the generated token.
         assert!((bits - 5.0 / std::f64::consts::LN_2).abs() < 1e-9);
     }
 
