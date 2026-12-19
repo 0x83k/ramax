@@ -41,6 +41,13 @@ impl RamaxEncoder {
         &mut self.anchors
     }
 
+    /// Keep only the anchors for which `keep` is true; return the others.
+    pub fn retain_anchors(&mut self, mut keep: impl FnMut(&Anchor) -> bool) -> Vec<Anchor> {
+        let (kept, removed) = std::mem::take(&mut self.anchors).into_iter().partition(|a| keep(a));
+        self.anchors = kept;
+        removed
+    }
+
     /// Encode `text` by replacing known patterns with compact references.
     ///
     /// Applies each anchor's patterns (longest first) as literal substitutions.

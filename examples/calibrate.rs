@@ -58,5 +58,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("bytes, hand-set priors:  {}", before.metrics);
     println!("bytes, measured priors:  {}", after.metrics);
     println!("measured information:    {}", measure_message(&prior, &cfg, message, &after.text)?);
+
+    // Drop the pointers this receiver does not know (RAMAX_MIN_RECOVERY, default 0.15).
+    let min: f64 = std::env::var("RAMAX_MIN_RECOVERY").ok()
+        .and_then(|v| v.parse().ok()).unwrap_or(0.15);
+    let dropped = enc.prune(&report, min);
+    let pruned = enc.encode(message);
+    println!("\npruned below {:.0}% recovery: {:?}", min * 100.0,
+        dropped.iter().map(|a| a.reference.as_str()).collect::<Vec<_>>());
+    println!("encoded:  {}", pruned.text);
+    println!("bytes:                   {}", pruned.metrics);
+    println!("measured information:    {}", measure_message(&prior, &cfg, message, &pruned.text)?);
     Ok(())
 }

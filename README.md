@@ -148,6 +148,20 @@ What this shows:
 - **Fidelity is low.** The receiver reconstructs a quarter to a third of the
   test message from its encoding.
 
+### Pruning anchors the receiver does not know
+
+`RamaxEncoder::prune(&report, min_recovery)` drops the anchors whose measured
+recovery is below a threshold, so the encoding adapts to each receiver. At 15%
+on the test message:
+
+| receiver | anchors dropped | encoded | bytes ratio | fidelity |
+|---|---|---|---|---|
+| 1.5B | T1611, T1548, T1078, `namespace=false` | keeps "namespace marcado como inefectivo" | 2.29× → 1.77× | 33% → 44% |
+| 7B | T1611, T1548 | unchanged | 2.29× | 24% |
+
+The smaller receiver gets a longer message it can expand; the larger one keeps
+the pointer it knows.
+
 ## Domain features
 
 | feature | anchors included |

@@ -144,7 +144,27 @@ pub struct Calibration {
     pub patterns:        Vec<MeasuredPattern>,
 }
 
+impl Calibration {
+    /// Mean share of a pattern's bits that the pointer recovers, 0..1.
+    pub fn recovery(&self) -> f64 {
+        if self.patterns.is_empty() { return 0.0; }
+        self.patterns.iter().map(|p| p.recovery()).sum::<f64>() / self.patterns.len() as f64
+    }
+}
+
 impl RamaxEncoder {
+    /// Drop the anchors whose pointer the receiver does not know: those whose
+    /// measured `recovery` is below `min_recovery`. A pointer the receiver
+    /// cannot expand saves bytes but loses the meaning. Anchors without an
+    /// entry in `report` are kept. Returns the dropped anchors.
+    pub fn prune(&mut self, report: &[Calibration], min_recovery: f64) -> Vec<Anchor> {
+        self.retain_anchors(|a| {
+            report.iter()
+                .find(|c| c.reference == a.reference)
+                .is_none_or(|c| c.recovery() >= min_recovery)
+        })
+    }
+
     /// Replace every anchor's `prior_bits` with the mean measured `I(P; R)` of its
     /// patterns, floored at 0. Returns the old and new values per anchor.
     pub fn calibrate(
@@ -290,6 +310,19 @@ mod tests {
         assert_eq!(report[0].estimated_bits, 9999.0);
         assert_eq!(report[0].measured_bits, 112.0);
         assert_eq!(enc.anchors()[0].prior_bits, 112.0);
+    }
+
+    #[test]
+    fn prune_drops_pointers_the_receiver_does_not_know() {
+        let mut enc = RamaxEncoder::new()
+            .with_anchor(anchor())
+            .with_anchor(Anchor::new(["kernel heap overflow"], "CVE-Y", 9999.0));
+        let report = enc.calibrate(&Dictionary, &PriorConfig::default()).unwrap();
+        let dropped = enc.prune(&report, 0.5);
+        assert_eq!(dropped.len(), 1);
+        assert_eq!(dropped[0].reference, "CVE-Y");
+        assert_eq!(enc.anchors().len(), 1);
+        assert_eq!(enc.anchors()[0].reference, "CVE-X");
     }
 
     #[test]
