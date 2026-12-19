@@ -20,6 +20,17 @@ authors     = ["0x83k"]
 [features]
 default  = []
 security = []   # ATT&CK, CVE, container-escape anchors
+measure  = ["dep:ureq", "dep:serde_json"]   # measure priors over /v1/completions
 
 [dependencies]
-regex = "1.11"
+regex      = "1.11"
+ureq       = { version = "2.10", features = ["json"], optional = true }
+serde_json = { version = "1.0", optional = true }
+
+[[example]]
+name              = "calibrate"
+required-features = ["measure", "security"]
+
+[[example]]
+name              = "controls"
+required-features = ["measure"]

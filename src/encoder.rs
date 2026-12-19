@@ -31,6 +31,23 @@ impl RamaxEncoder {
         self
     }
 
+    /// The anchors, in insertion order.
+    pub fn anchors(&self) -> &[Anchor] {
+        &self.anchors
+    }
+
+    /// The anchors, mutable (e.g. to recalibrate `prior_bits`).
+    pub fn anchors_mut(&mut self) -> &mut [Anchor] {
+        &mut self.anchors
+    }
+
+    /// Keep only the anchors for which `keep` is true; return the others.
+    pub fn retain_anchors(&mut self, mut keep: impl FnMut(&Anchor) -> bool) -> Vec<Anchor> {
+        let (kept, removed) = std::mem::take(&mut self.anchors).into_iter().partition(|a| keep(a));
+        self.anchors = kept;
+        removed
+    }
+
     /// Encode `text` by replacing known patterns with compact references.
     ///
     /// Applies each anchor's patterns (longest first) as literal substitutions.
